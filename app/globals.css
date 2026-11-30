@@ -120,3 +120,13 @@ input[type=checkbox],input[type=radio]{accent-color:var(--lime);width:18px;heigh
 .thread.cur{border-color:var(--lime);background:rgba(216,245,90,.16)}
 .chat-log{height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px;background:var(--field);border:1px solid var(--line);border-radius:12px}
 .navbadge{display:inline-block;min-width:20px;padding:0 6px;border-radius:99px;background:#ff4d6d;color:#fff;font-size:.78rem;font-weight:700;text-align:center;margin-left:6px}
+/* รูปในข้อความ + ซูม */
+.rich-img{display:inline-block;max-width:100%;max-height:360px;margin:6px 4px;vertical-align:middle;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:zoom-in}
+img[data-zoom]{cursor:zoom-in}
+.chip .rich-img,.slot .rich-img{max-height:44px;margin:0}
+.clamp2 .rich-img{max-height:36px}
+.zoom-bg{position:fixed;inset:0;z-index:100;background:rgba(6,3,28,.92);display:flex;flex-direction:column;align-items:stretch}
+.zoom-bar{display:flex;gap:8px;align-items:center;justify-content:center;padding:10px;flex-wrap:wrap}
+.zoom-box{flex:1;min-height:0;overflow:auto;display:flex;padding:8px;touch-action:pan-x pan-y pinch-zoom;overscroll-behavior:contain}
+.zoom-hint{text-align:center;color:var(--mute);padding:6px 10px 10px}
+.preview-frame{border:2px dashed var(--line);border-radius:18px;padding:14px;max-width:860px;margin:0 auto}

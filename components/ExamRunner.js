@@ -1,10 +1,11 @@
 'use client';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, fmtDT } from '@/lib/client';
 import { fmtDuration } from '@/lib/model';
 import Rich from './Rich';
-import PartView, { Img, isAnswered } from './PartView';
+import { isAnswered } from './PartView';
+import PaperView from './PaperView';
 import ChatWidget from './ChatWidget';
 
 export default function ExamRunner() {
@@ -12,8 +13,6 @@ export default function ExamRunner() {
   const [st, setSt] = useState(null);
   const [paper, setPaper] = useState(null);
   const [answers, setAnswers] = useState({});
-  const [subj, setSubj] = useState(0);
-  const [page, setPage] = useState(0);
   const [now, setNow] = useState(Date.now());
   const [save, setSave] = useState('');
   const [confirm, setConfirm] = useState(false);
@@ -114,18 +113,6 @@ export default function ExamRunner() {
     router.replace('/');
   }
 
-  // หน้าของวิชาปัจจุบัน: ข้อใหญ่แบบ same = 1 หน้า, แบบ split = 1 หน้าต่อข้อย่อย
-  const pages = useMemo(() => {
-    const s = paper?.subjects?.[subj];
-    if (!s) return [];
-    const out = [];
-    s.questions.forEach((q, qi) => {
-      if (q.layout === 'split' && q.parts.length > 1) q.parts.forEach((p, pi) => out.push({ q, qi, parts: [p], label: `${qi + 1}.${pi + 1}` }));
-      else out.push({ q, qi, parts: q.parts, label: q.parts.length > 1 ? `${qi + 1}` : `${qi + 1}` });
-    });
-    return out;
-  }, [paper, subj]);
-
   if (!st) return <div className="wrap center muted" style={{ paddingTop: 80 }}>กำลังโหลด…</div>;
 
   const chatEl = <ChatWidget chat={st.chat} />;
@@ -194,9 +181,6 @@ export default function ExamRunner() {
 
   // ---------- กำลังสอบ ----------
   if (!paper) return <div className="wrap center muted" style={{ paddingTop: 80 }}>กำลังโหลดข้อสอบ…</div>;
-  const s = paper.subjects[subj];
-  const pg = pages[Math.min(page, pages.length - 1)] || { parts: [] };
-  const pageDone = (x) => x.parts.every((p) => isAnswered(p, answers[p.id]));
   const total = paper.subjects.reduce((n, x) => n + x.questions.reduce((m, q) => m + q.parts.length, 0), 0);
   const done = paper.subjects.reduce((n, x) => n + x.questions.reduce((m, q) => m + q.parts.filter((p) => isAnswered(p, answers[p.id])).length, 0), 0);
   const low = remaining !== null && remaining < 5 * 60000;
@@ -213,36 +197,7 @@ export default function ExamRunner() {
         </div>
       </div>
       <div className="wrap narrow">
-        <div className="subj-tabs">
-          {paper.subjects.map((x, i) => {
-            const n = x.questions.reduce((m, q) => m + q.parts.length, 0);
-            const d = x.questions.reduce((m, q) => m + q.parts.filter((p) => isAnswered(p, answers[p.id])).length, 0);
-            return <button key={x.id} className={'subj-tab' + (i === subj ? ' cur' : '')} onClick={() => { setSubj(i); setPage(0); }}>{x.title || `วิชา ${i + 1}`} <span className="small">({d}/{n})</span></button>;
-          })}
-        </div>
-        {s.description && <Rich text={s.description} className="muted" />}
-        <div className="navs" style={{ margin: '8px 0 14px' }}>
-          {pages.map((x, i) => <button key={i} className={'navbtn' + (pageDone(x) ? ' done' : '') + (i === page ? ' cur' : '')} onClick={() => setPage(i)}>{x.label}</button>)}
-        </div>
-        <div className="card">
-          <div className="row" style={{ marginBottom: 6 }}>
-            <span className="qnum">ข้อ {pg.qi + 1}{pg.q?.layout === 'split' && pg.parts.length === 1 && pg.q.parts.length > 1 ? ` (ข้อย่อย ${pg.label})` : ''}</span>
-            {pg.q?.title && <b>{pg.q.title}</b>}
-          </div>
-          {pg.q?.stem && <Rich text={pg.q.stem} />}
-          <Img name={pg.q?.stemImage} />
-          {pg.parts.map((p, i) => (
-            <div key={p.id} className="gcard" style={{ marginTop: 12 }}>
-              {pg.q.parts.length > 1 && pg.parts.length > 1 && <div className="row small muted" style={{ marginBottom: 4 }}><b>{pg.qi + 1}.{i + 1}</b><span>({p.points} คะแนน)</span></div>}
-              {pg.parts.length === 1 && <div className="small muted" style={{ marginBottom: 4 }}>({p.points} คะแนน)</div>}
-              <PartView part={p} value={answers[p.id]} onChange={(v) => setAns(p.id, v)} />
-            </div>
-          ))}
-        </div>
-        <div className="row between">
-          <button className="btn" disabled={page === 0} onClick={() => { setPage(page - 1); window.scrollTo(0, 0); }}>← ก่อนหน้า</button>
-          <button className="btn" disabled={page >= pages.length - 1} onClick={() => { setPage(page + 1); window.scrollTo(0, 0); }}>ถัดไป →</button>
-        </div>
+        <PaperView paper={paper} answers={answers} onAnswer={setAns} />
       </div>
       {confirm && (
         <div className="modal-bg"><div className="modal">

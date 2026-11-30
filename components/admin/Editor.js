@@ -139,7 +139,7 @@ function QuestionEditor({ q, qi, set, onUp, onDown, onDel }) {
   );
 }
 
-export default function Editor({ initial, onSaved }) {
+export default function Editor({ initial, onSaved, onDraft }) {
   const [d, setD] = useState(() => JSON.parse(JSON.stringify({ title: initial.title, description: initial.description, subjects: initial.subjects })));
   const [cur, setCur] = useState(0);
   const [dirty, setDirty] = useState(false);
@@ -147,6 +147,7 @@ export default function Editor({ initial, onSaved }) {
   const [busy, setBusy] = useState(false);
   const dRef = useRef(d);
   dRef.current = d;
+  useEffect(() => { onDraft?.(d); }, [d]); // eslint-disable-line
   const mut = (fn) => { setD((x) => { const c = JSON.parse(JSON.stringify(x)); fn(c); return c; }); setDirty(true); setMsg(null); };
   useEffect(() => {
     const h = (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } };

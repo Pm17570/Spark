@@ -13,6 +13,8 @@ export default function Messages({ examId, participants, focus }) {
   const [text, setText] = useState('');
   const [err, setErr] = useState('');
   const [q, setQ] = useState('');
+  const [bc, setBc] = useState({ audience: 'all', body: '' });
+  const [bcMsg, setBcMsg] = useState(null);
   const box = useRef(null);
   const base = `/api/admin/exams/${examId}/messages`;
 
@@ -35,10 +37,35 @@ export default function Messages({ examId, participants, focus }) {
     const r = await api(base, { method: 'POST', body: { participantId: pid, body } });
     if (r.ok) { setText(''); loadConv(); loadThreads(); } else setErr(r.error);
   }
+  const audCount = (a) => participants.filter((p) => a === 'all' || (a === 'active' && p.attempt && !p.attempt.submittedAt) || (a === 'notstarted' && !p.attempt) || (a === 'done' && p.attempt?.submittedAt)).length;
+  async function broadcast(e) {
+    e.preventDefault();
+    const body = bc.body.trim();
+    const n = audCount(bc.audience);
+    if (!body || !n) return;
+    if (!confirm(`ส่งประกาศถึง ${n} คน?\n\n“${body.slice(0, 120)}${body.length > 120 ? '…' : ''}”`)) return;
+    const r = await api(base, { method: 'POST', body: { broadcast: true, audience: bc.audience, body } });
+    if (r.ok) { setBc({ ...bc, body: '' }); setBcMsg({ ok: true, t: `ส่งประกาศถึง ${r.data.sent} คนแล้ว (เด้งขึ้นบนหน้าจอผู้เข้าสอบ)` }); } else setBcMsg({ ok: false, t: r.error });
+  }
   const withThread = new Set(threads.map((t) => t.participantId));
   const others = participants.filter((p) => !withThread.has(p.id) && (!q || `${p.name} ${p.school}`.toLowerCase().includes(q.toLowerCase())));
 
   return (
+    <div>
+    <form className="card stack" onSubmit={broadcast}>
+      <b>📢 ส่งประกาศถึงผู้เข้าสอบหลายคน</b>
+      <div className="row" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+        <select value={bc.audience} onChange={(e) => setBc({ ...bc, audience: e.target.value })} style={{ width: 'auto', flex: 'none' }}>
+          <option value="all">ทุกคน ({audCount('all')})</option>
+          <option value="active">เฉพาะที่กำลังทำข้อสอบ ({audCount('active')})</option>
+          <option value="notstarted">เฉพาะที่ยังไม่เริ่ม ({audCount('notstarted')})</option>
+          <option value="done">เฉพาะที่ส่งแล้ว ({audCount('done')})</option>
+        </select>
+        <textarea rows={2} maxLength={1500} value={bc.body} onChange={(e) => setBc({ ...bc, body: e.target.value })} placeholder="พิมพ์ประกาศ เช่น “เหลือเวลา 10 นาที” หรือ “ข้อ 3 แก้โจทย์แล้ว กรุณาโหลดหน้าใหม่”" />
+        <button className="btn primary" disabled={!bc.body.trim() || !audCount(bc.audience)}>ส่งประกาศ</button>
+      </div>
+      {bcMsg && <div className={'alert ' + (bcMsg.ok ? 'ok' : 'bad')}>{bcMsg.t}</div>}
+    </form>
     <div className="chat-admin">
       <div>
         <div className="card flat" style={{ padding: 10 }}>
@@ -67,7 +94,7 @@ export default function Messages({ examId, participants, focus }) {
               {conv?.messages?.length === 0 && <div className="muted small center">ยังไม่มีข้อความ</div>}
               {conv?.messages?.map((m) => (
                 <div key={m.id} className={'bubble ' + (m.from === 'participant' ? 'staff' : 'me')}>
-                  <div className="small"><b>{m.from === 'participant' ? conv.participant.name || 'ผู้เข้าสอบ' : m.name}</b>{m.from === 'mod' ? ' (ผู้ช่วย)' : m.from === 'admin' ? ' (แอดมิน)' : ''}</div>
+                  <div className="small">{m.bcast && <b>📢 ประกาศ · </b>}<b>{m.from === 'participant' ? conv.participant.name || 'ผู้เข้าสอบ' : m.name}</b>{m.from === 'mod' ? ' (ผู้ช่วย)' : m.from === 'admin' ? ' (แอดมิน)' : ''}</div>
                   <div className="pre">{m.body}</div>
                   <div className="small muted">{hhmm(m.at)}{m.from !== 'participant' && (m.read ? ' · อ่านแล้ว' : '')}</div>
                 </div>
@@ -81,6 +108,7 @@ export default function Messages({ examId, participants, focus }) {
           </>
         )}
       </div>
+    </div>
     </div>
   );
 }

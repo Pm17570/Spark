@@ -7,17 +7,19 @@ import Control from '@/components/admin/Control';
 import Grading from '@/components/admin/Grading';
 import Results from '@/components/admin/Results';
 import Messages from '@/components/admin/Messages';
+import Preview from '@/components/admin/Preview';
 import { useStaff } from '@/components/admin/StaffContext';
 import { api } from '@/lib/client';
 import { PHASE } from '@/lib/model';
 
-const TABS = [['edit', '✏️ ข้อสอบ', 'admin'], ['people', '👥 ผู้เข้าสอบ & รหัส', 'admin'], ['control', '⏱ ควบคุมการสอบ'], ['grade', '📝 ตรวจ'], ['results', '🏆 สรุปผล'], ['chat', '💬 ข้อความ']];
+const TABS = [['edit', '✏️ ข้อสอบ', 'admin'], ['preview', '👁 พรีวิว', 'admin'], ['people', '👥 ผู้เข้าสอบ & รหัส', 'admin'], ['control', '⏱ ควบคุมการสอบ'], ['grade', '📝 ตรวจ'], ['results', '🏆 สรุปผล'], ['chat', '💬 ข้อความ']];
 
 function Inner({ id }) {
   const { role } = useStaff();
   const isAdmin = role === 'admin';
   const [exam, setExam] = useState(null);
   const [chatP, setChatP] = useState('');
+  const [draft, setDraft] = useState(null);
   const [ov, setOv] = useState(null);
   const [tab, setTab] = useState(isAdmin ? 'edit' : 'control');
   const [err, setErr] = useState('');
@@ -50,7 +52,8 @@ function Inner({ id }) {
         <span className={'badge ' + cls}>{lab}</span>
       </div>
       <div className="tabs">{TABS.filter(([, , only]) => !only || isAdmin).map(([k, l]) => <button key={k} className={'tab' + (tab === k ? ' cur' : '')} onClick={() => setTab(k)}>{l}{k === 'chat' && ov.unreadMsgs > 0 && <span className="navbadge">{ov.unreadMsgs}</span>}</button>)}</div>
-      {isAdmin && <div style={{ display: tab === 'edit' ? 'block' : 'none' }}><Editor initial={exam} onSaved={(e) => { setExam(e); reload(); }} /></div>}
+      {isAdmin && <div style={{ display: tab === 'edit' ? 'block' : 'none' }}><Editor initial={exam} onSaved={(e) => { setExam(e); reload(); }} onDraft={setDraft} /></div>}
+      {tab === 'preview' && isAdmin && <Preview exam={{ ...exam, ...(draft || {}) }} />}
       {tab === 'people' && isAdmin && <People ov={ov} examId={id} reload={reload} />}
       {tab === 'control' && <Control ov={ov} offset={off.current} reload={reload} />}
       {tab === 'grade' && <Grading examId={id} people={ov.participants} />}

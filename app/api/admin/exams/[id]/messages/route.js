@@ -1,6 +1,6 @@
 import { json, fail, readJson, getStaff, noStaff } from '@/lib/auth';
 import { loadExam, participantById } from '@/lib/repo';
-import { threadsForExam, threadOf, markRead, addMessage } from '@/lib/chat';
+import { threadsForExam, threadOf, markRead, addMessage, addBroadcast } from '@/lib/chat';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,6 +27,13 @@ export async function POST(req, { params }) {
   if (!st) return noStaff();
   const id = (await params).id;
   const b = (await readJson(req, 5000)) || {};
+  // ประกาศถึงทุกคน (หรือบางกลุ่ม) ในการสอบนี้
+  if (b.broadcast) {
+    const aud = ['all', 'active', 'notstarted', 'done'].includes(b.audience) ? b.audience : 'all';
+    const n = addBroadcast({ examId: id, audience: aud, fromRole: st.role, fromName: st.name, body: b.body });
+    if (n === null) return fail('ข้อความว่างเปล่า');
+    return json({ sent: n });
+  }
   const p = participantById(b.participantId);
   if (!p || p.exam_id !== id) return fail('ไม่พบผู้เข้าสอบ', 404);
   const mid = addMessage({ examId: id, participantId: p.id, fromRole: st.role, fromName: st.name, body: b.body });

@@ -2,6 +2,7 @@
 // แสดงข้อความที่มี LaTeX: $…$  $$…$$  \(…\)  \[…\]  (พิมพ์ \$ เพื่อแสดงเครื่องหมายดอลลาร์)
 import { useMemo } from 'react';
 import katex from 'katex';
+import { IMG_TOKEN } from '@/lib/model';
 
 export function tokenize(src) {
   const s = String(src ?? '');
@@ -41,7 +42,17 @@ export default function Rich({ text, inline = false, className = '' }) {
   const html = useMemo(() => {
     const esc = (x) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     return tokenize(text).map((tk) => {
-      if (tk.t === 'text') return esc(tk.v).replace(/\n/g, '<br/>');
+      if (tk.t === 'text') {
+        let out = '';
+        let last = 0;
+        const src = tk.v;
+        for (const m of src.matchAll(IMG_TOKEN)) {
+          out += esc(src.slice(last, m.index)).replace(/\n/g, '<br/>');
+          out += `<img class="rich-img" data-zoom="1" src="/api/files/${m[1]}" alt="รูปประกอบ" loading="lazy"/>`;
+          last = m.index + m[0].length;
+        }
+        return out + esc(src.slice(last)).replace(/\n/g, '<br/>');
+      }
       try {
         return katex.renderToString(tk.v, { displayMode: tk.disp, throwOnError: false, trust: false, strict: 'ignore', output: 'htmlAndMathml' });
       } catch {

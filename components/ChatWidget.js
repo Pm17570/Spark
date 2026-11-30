@@ -70,7 +70,7 @@ export default function ChatWidget({ chat }) {
   }
 
   const unread = !open && chat && chat.unread > 0 && last > readUpTo.current;
-  const who = (m) => (m.from === 'admin' ? 'ผู้ดูแลระบบ' : `ผู้คุมสอบ${m.name ? ' · ' + m.name : ''}`);
+  const who = (m) => `${m.bcast ? '📢 ประกาศ · ' : ''}${m.from === 'admin' ? 'ผู้ดูแลระบบ' : `ผู้คุมสอบ${m.name ? ' · ' + m.name : ''}`}`;
 
   return (
     <>

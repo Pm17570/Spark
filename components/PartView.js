@@ -7,7 +7,7 @@ export const fileUrl = (name) => `/api/files/${name}`;
 export function Img({ name, className = 'thumb', alt = '' }) {
   if (!name) return null;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={fileUrl(name)} alt={alt} className={className} loading="lazy" />;
+  return <img src={fileUrl(name)} alt={alt} className={className} loading="lazy" data-zoom="1" />;
 }
 
 export function isAnswered(p, v) {
