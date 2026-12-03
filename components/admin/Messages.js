@@ -8,6 +8,7 @@ const hhmm = (t) => new Date(t).toLocaleString('th-TH', { hour: '2-digit', minut
 export default function Messages({ examId, participants, focus }) {
   const me = useStaff();
   const [threads, setThreads] = useState([]);
+  const [bcs, setBcs] = useState([]);
   const [pid, setPid] = useState(focus || '');
   const [conv, setConv] = useState(null);
   const [text, setText] = useState('');
@@ -19,7 +20,7 @@ export default function Messages({ examId, participants, focus }) {
   const base = `/api/admin/exams/${examId}/messages`;
 
   useEffect(() => { if (focus) setPid(focus); }, [focus]);
-  const loadThreads = useCallback(async () => { const r = await api(base); if (r.ok) setThreads(r.data.threads); }, [base]);
+  const loadThreads = useCallback(async () => { const r = await api(base); if (r.ok) { setThreads(r.data.threads); setBcs(r.data.broadcasts || []); } }, [base]);
   const loadConv = useCallback(async () => {
     if (!pid) return setConv(null);
     const r = await api(`${base}?participantId=${pid}`);
@@ -36,6 +37,16 @@ export default function Messages({ examId, participants, focus }) {
     setErr('');
     const r = await api(base, { method: 'POST', body: { participantId: pid, body } });
     if (r.ok) { setText(''); loadConv(); loadThreads(); } else setErr(r.error);
+  }
+  async function delBc(b) {
+    if (!confirm(`ยกเลิกประกาศนี้? จะถูกลบออกจากผู้เข้าสอบทั้ง ${b.total} คน\n\n“${b.body.slice(0, 120)}”`)) return;
+    const r = await api(base, { method: 'DELETE', body: { broadcastAt: b.at } });
+    if (r.ok) { setBcMsg({ ok: true, t: `ยกเลิกประกาศแล้ว (ลบ ${r.data.removed} ข้อความ)` }); loadThreads(); loadConv(); } else setBcMsg({ ok: false, t: r.error });
+  }
+  async function delMsg(m) {
+    if (!confirm('ลบข้อความนี้ของผู้เข้าสอบ?\n\n“' + m.body.slice(0, 120) + '”')) return;
+    const r = await api(base, { method: 'DELETE', body: { messageId: m.id } });
+    if (r.ok) { loadConv(); loadThreads(); } else setErr(r.error);
   }
   const audCount = (a) => participants.filter((p) => a === 'all' || (a === 'active' && p.attempt && !p.attempt.submittedAt) || (a === 'notstarted' && !p.attempt) || (a === 'done' && p.attempt?.submittedAt)).length;
   async function broadcast(e) {
@@ -65,6 +76,20 @@ export default function Messages({ examId, participants, focus }) {
         <button className="btn primary" disabled={!bc.body.trim() || !audCount(bc.audience)}>ส่งประกาศ</button>
       </div>
       {bcMsg && <div className={'alert ' + (bcMsg.ok ? 'ok' : 'bad')}>{bcMsg.t}</div>}
+      {me.role === 'admin' && bcs.length > 0 && (
+        <details>
+          <summary className="small muted" style={{ cursor: 'pointer' }}>ประกาศที่ส่งไปแล้ว ({bcs.length}) — ยกเลิกได้</summary>
+          {bcs.map((b) => (
+            <div key={b.at + b.body} className="row between" style={{ flexWrap: 'nowrap', padding: '6px 0', borderTop: '1px solid var(--line, #ddd)' }}>
+              <div style={{ minWidth: 0 }}>
+                <div className="pre clamp2">{b.body}</div>
+                <div className="small muted">{hhmm(b.at)} · {b.name} · ถึง {b.total} คน · อ่านแล้ว {b.seen}</div>
+              </div>
+              <button type="button" className="btn" onClick={() => delBc(b)}>ยกเลิกประกาศ</button>
+            </div>
+          ))}
+        </details>
+      )}
     </form>
     <div className="chat-admin">
       <div>
@@ -96,7 +121,7 @@ export default function Messages({ examId, participants, focus }) {
                 <div key={m.id} className={'bubble ' + (m.from === 'participant' ? 'staff' : 'me')}>
                   <div className="small">{m.bcast && <b>📢 ประกาศ · </b>}<b>{m.from === 'participant' ? conv.participant.name || 'ผู้เข้าสอบ' : m.name}</b>{m.from === 'mod' ? ' (ผู้ช่วย)' : m.from === 'admin' ? ' (แอดมิน)' : ''}</div>
                   <div className="pre">{m.body}</div>
-                  <div className="small muted">{hhmm(m.at)}{m.from !== 'participant' && (m.read ? ' · อ่านแล้ว' : '')}</div>
+                  <div className="small muted">{hhmm(m.at)}{m.from !== 'participant' && (m.read ? ' · อ่านแล้ว' : '')}{m.from === 'participant' && me.role === 'admin' && <> · <a href="#" onClick={(e) => { e.preventDefault(); delMsg(m); }}>🗑 ลบ</a></>}</div>
                 </div>
               ))}
             </div>
