@@ -38,6 +38,7 @@ export default function ChatWidget({ chat }) {
       }
       return;
     }
+    if (last < seen.current) seen.current = last; // ทีมงานลบ/ยกเลิกข้อความ
     if (last > seen.current) {
       seen.current = last;
       load(openRef.current).then((m) => {

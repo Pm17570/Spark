@@ -1,6 +1,6 @@
-import { json, fail, readJson, getStaff, noStaff } from '@/lib/auth';
+import { json, fail, readJson, getStaff, noStaff, forbidden } from '@/lib/auth';
 import { loadExam, participantById } from '@/lib/repo';
-import { threadsForExam, threadOf, markRead, addMessage, addBroadcast } from '@/lib/chat';
+import { threadsForExam, threadOf, markRead, addMessage, addBroadcast, listBroadcasts, deleteBroadcast, deleteParticipantMessage } from '@/lib/chat';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +18,7 @@ export async function GET(req, { params }) {
     markRead(pid, false);
     return json({ participant: { id: p.id, name: p.name, school: p.school }, messages: threadOf(pid) });
   }
-  return json({ threads: threadsForExam(id) });
+  return json({ threads: threadsForExam(id), broadcasts: st.role === 'admin' ? listBroadcasts(id) : [] });
 }
 
 // POST { participantId, body } → ส่งข้อความหาผู้เข้าสอบ (เด้งขึ้นหน้าจอเขา)
@@ -40,4 +40,16 @@ export async function POST(req, { params }) {
   if (!mid) return fail('ข้อความว่างเปล่า');
   markRead(p.id, false); // ทีมงานกำลังคุยอยู่ → ข้อความเก่าจากผู้เข้าสอบนับว่าอ่านแล้ว
   return json({ id: mid });
+}
+
+// DELETE { broadcastAt } → ยกเลิกประกาศ (ลบออกจากผู้เข้าสอบทุกคน) | { messageId } → ลบข้อความของผู้เข้าสอบ — เฉพาะแอดมิน
+export async function DELETE(req, { params }) {
+  const st = await getStaff();
+  if (!st) return noStaff();
+  if (st.role !== 'admin') return forbidden();
+  const id = (await params).id;
+  const b = (await readJson(req, 2000)) || {};
+  if (b.broadcastAt) return json({ removed: deleteBroadcast(id, b.broadcastAt) });
+  if (b.messageId) return json({ removed: deleteParticipantMessage(id, b.messageId) });
+  return fail('ข้อมูลไม่ครบ');
 }
