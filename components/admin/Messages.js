@@ -44,7 +44,7 @@ export default function Messages({ examId, participants, focus }) {
     if (r.ok) { setBcMsg({ ok: true, t: `ยกเลิกประกาศแล้ว (ลบ ${r.data.removed} ข้อความ)` }); loadThreads(); loadConv(); } else setBcMsg({ ok: false, t: r.error });
   }
   async function delMsg(m) {
-    if (!confirm('ลบข้อความนี้ของผู้เข้าสอบ?\n\n“' + m.body.slice(0, 120) + '”')) return;
+    if (!confirm('ลบข้อความนี้?\n\n“' + m.body.slice(0, 120) + '”')) return;
     const r = await api(base, { method: 'DELETE', body: { messageId: m.id } });
     if (r.ok) { loadConv(); loadThreads(); } else setErr(r.error);
   }
@@ -121,7 +121,7 @@ export default function Messages({ examId, participants, focus }) {
                 <div key={m.id} className={'bubble ' + (m.from === 'participant' ? 'staff' : 'me')}>
                   <div className="small">{m.bcast && <b>📢 ประกาศ · </b>}<b>{m.from === 'participant' ? conv.participant.name || 'ผู้เข้าสอบ' : m.name}</b>{m.from === 'mod' ? ' (ผู้ช่วย)' : m.from === 'admin' ? ' (แอดมิน)' : ''}</div>
                   <div className="pre">{m.body}</div>
-                  <div className="small muted">{hhmm(m.at)}{m.from !== 'participant' && (m.read ? ' · อ่านแล้ว' : '')}{m.from === 'participant' && me.role === 'admin' && <> · <a href="#" onClick={(e) => { e.preventDefault(); delMsg(m); }}>🗑 ลบ</a></>}</div>
+                  <div className="small muted">{hhmm(m.at)}{m.from !== 'participant' && (m.read ? ' · อ่านแล้ว' : '')}{!m.bcast && (m.from === 'participant' || m.from === 'admin') && me.role === 'admin' && <> · <a href="#" onClick={(e) => { e.preventDefault(); delMsg(m); }}>🗑 ลบ</a></>}</div>
                 </div>
               ))}
             </div>
