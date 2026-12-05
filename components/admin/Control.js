@@ -58,13 +58,14 @@ export default function Control({ ov, offset, reload }) {
           <div className="field"><label>เวลาทำต่อคน (นาที, 0 = ไม่จำกัด)</label><input type="number" min="0" max="1440" value={f.durationMin} onChange={(e) => setF({ ...f, durationMin: e.target.value })} /></div>
         </div>
         <div className="row">
-          <button className="btn primary" onClick={() => ctl({ openAt: fromLocalInput(f.openAt), closeAt: fromLocalInput(f.closeAt), durationMin: Number(f.durationMin) || 0, ...(f.openAt ? (ex.status !== 'closed' && ex.status !== 'draft' ? { status: 'scheduled' } : {}) : ex.status === 'scheduled' ? { status: 'open' } : {}) }, f.openAt ? 'บันทึกแล้ว — ผู้เข้าสอบจะกดเริ่มได้เมื่อถึงเวลาเริ่มเท่านั้น' : 'บันทึกแล้ว')}>บันทึกเวลา</button>
+          <button className="btn primary" onClick={() => ctl({ openAt: fromLocalInput(f.openAt), closeAt: fromLocalInput(f.closeAt), durationMin: Number(f.durationMin) || 0, ...(f.openAt ? (ex.status !== 'closed' ? { status: 'scheduled' } : {}) : ex.status === 'scheduled' ? { status: 'open' } : {}) }, f.openAt ? (ex.status === 'draft' ? 'บันทึกแล้ว — เปลี่ยนจากฉบับร่างเป็น “ตั้งเวลา” ข้อสอบจะเปิดเองเมื่อถึงเวลา' : ex.status === 'closed' ? 'บันทึกแล้ว — แต่สถานะยังเป็น “ปิดสอบ” จะไม่เปิดเอง ต้องกด ▶ เปิดสอบ หรือสถานะอื่นก่อน' : 'บันทึกแล้ว — ผู้เข้าสอบจะกดเริ่มได้เมื่อถึงเวลาเริ่มเท่านั้น') : 'บันทึกแล้ว')}>บันทึกเวลา</button>
           <span className="small muted">เวลาในเครื่องคุณ · ปัจจุบัน {fmtDT(now)}</span>
         </div>
         <div className="row"><b className="small">เพิ่ม/ลดเวลาให้ทุกคน:</b>
           {[-5, 5, 10, 15].map((m) => <button key={m} className="btn sm" onClick={() => ctl({ addExtraMin: m }, `ปรับเวลาทุกคน ${m > 0 ? '+' : ''}${m} นาที`)}>{m > 0 ? '+' : ''}{m} นาที</button>)}
           <span className="small muted">(รวมที่ปรับแล้ว {ex.extraMin} นาที)</span></div>
         <label className="check"><input type="checkbox" checked={ex.showResult} onChange={(e) => ctl({ showResult: e.target.checked })} />แสดงคะแนนให้ผู้เข้าสอบเห็นหลังส่งข้อสอบ</label>
+        <label className="check"><input type="checkbox" checked={ex.showPoints !== false} onChange={(e) => ctl({ showPoints: e.target.checked })} />แสดงคะแนนต่อข้อ “(N คะแนน)” ให้ผู้เข้าสอบเห็นระหว่างทำข้อสอบ</label>
         <label className="check"><input type="checkbox" checked={ex.shuffle} onChange={(e) => ctl({ shuffle: e.target.checked })} />สลับลำดับตัวเลือก/คำ ของผู้เข้าสอบแต่ละคน</label>
         {msg && <div className="alert ok">{msg}</div>}
       </div>}

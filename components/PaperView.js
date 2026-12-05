@@ -48,7 +48,7 @@ export default function PaperView({ paper, answers, onAnswer, disabled = false, 
           {pg.parts.map((p, i) => (
             <div key={p.id} className="gcard" style={{ marginTop: 12 }}>
               <div className="row between small muted" style={{ marginBottom: 4 }}>
-                <span>{pg.q.parts.length > 1 && pg.parts.length > 1 ? <b>{pg.qi + 1}.{i + 1} </b> : null}({p.points} คะแนน)</span>
+                <span>{pg.q.parts.length > 1 && pg.parts.length > 1 ? <b>{pg.qi + 1}.{i + 1} </b> : null}{p.points !== undefined && p.points !== null ? `(${p.points} คะแนน)` : null}</span>
                 {badge && badge(p.id)}
               </div>
               <PartView part={p} value={answers[p.id]} onChange={(v) => onAnswer(p.id, v)} disabled={disabled} />

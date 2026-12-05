@@ -49,7 +49,6 @@ export default function ChatWidget({ chat }) {
     }
   }, [last]); // eslint-disable-line
 
-  useEffect(() => { if (toast) { const t = setTimeout(() => setToast(null), 12000); return () => clearTimeout(t); } }, [toast]);
 
   // แผงเปิดอยู่ → โหลดทันที + โพลทุก 4 วินาที
   useEffect(() => {
@@ -77,9 +76,9 @@ export default function ChatWidget({ chat }) {
     <>
       {toast && !open && (
         <div className="chat-toast" role="alert" onClick={() => { setOpen(true); setToast(null); }}>
-          <b>💬 {who(toast)}</b>
-          <div className="clamp2 small">{toast.body}</div>
-          <div className="small muted">แตะเพื่อเปิดอ่าน / ตอบกลับ</div>
+          <div className="row between" style={{ flexWrap: 'nowrap' }}><b>💬 {who(toast)}</b><button className="btn sm ghost" aria-label="ปิด" onClick={(e) => { e.stopPropagation(); setToast(null); }}>✕</button></div>
+          <div className="pre small" style={{ maxHeight: '40vh', overflowY: 'auto' }}>{toast.body}</div>
+          <div className="small muted">แตะเพื่อเปิดอ่าน / ตอบกลับ · กด ✕ เพื่อปิด</div>
         </div>
       )}
       {open && (

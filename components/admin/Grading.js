@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/client';
-import { formatCode, parseFill, lines, OPT_LABELS } from '@/lib/model';
+import { formatCode, parseFill, lines, OPT_LABELS, textBoxes } from '@/lib/model';
 import Rich from '../Rich';
 import { Img } from '../PartView';
 
@@ -29,7 +29,18 @@ function Review({ p, value }) {
   if (p.type === 'match') {
     return <div>{p.pairs.map((x, i) => <div key={i} className="small"><Rich text={x.left} inline /> → <b><Rich text={(value || [])[i] || '—'} inline /></b> · เฉลย <span style={{ color: 'var(--ok)' }}><Rich text={x.right} inline /></span></div>)}</div>;
   }
-  return <div><div className="ansbox pre">{String(value) || none}</div>{!p.manual && p.accepted && <div className="small muted" style={{ marginTop: 4 }}>เฉลย: {lines(p.accepted).join(' / ')}</div>}</div>;
+  const bx = textBoxes(p);
+  if (bx) {
+    const arr = Array.isArray(value) ? value : [String(value)];
+    return <div>{bx.map((b, i) => (
+      <div key={i} style={{ marginBottom: 6 }}>
+        <div className="small muted">ช่อง {i + 1}{b.label ? <> · <Rich text={b.label} inline /></> : null}</div>
+        <div className="ansbox pre">{String(arr[i] ?? '') || none}</div>
+        {!p.manual && lines(b.accepted).length > 0 && <div className="small muted">เฉลย: {lines(b.accepted).join(' / ')}</div>}
+      </div>))}</div>;
+  }
+  const one = Array.isArray(value) ? String(value[0] ?? '') : String(value);
+  return <div><div className="ansbox pre">{one || none}</div>{!p.manual && p.accepted && <div className="small muted" style={{ marginTop: 4 }}>เฉลย: {lines(p.accepted).join(' / ')}</div>}</div>;
 }
 
 function ScoreBox({ examId, pid, partId, max, initial, auto, onSaved }) {

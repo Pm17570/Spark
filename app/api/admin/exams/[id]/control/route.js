@@ -12,6 +12,7 @@ export async function POST(req, { params }) {
   for (const k of ['openAt', 'closeAt']) if (k in b) patch[k] = Number.isFinite(Number(b[k])) && b[k] !== null ? Number(b[k]) : null;
   if ('durationMin' in b) patch.durationMin = b.durationMin;
   if ('showResult' in b) patch.showResult = !!b.showResult;
+  if ('showPoints' in b) patch.showPoints = !!b.showPoints;
   if ('shuffle' in b) patch.shuffle = !!b.shuffle;
   if (Number.isFinite(Number(b.addExtraMin)) && b.addExtraMin) patch.extraMin = cur.extraMin + Number(b.addExtraMin);
   if (patch.status === 'open' && cur.status === 'closed' && !('closeAt' in b)) patch.closeAt = null;

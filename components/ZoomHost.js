@@ -8,6 +8,7 @@ function Lightbox({ src, onClose }) {
   const [vp, setVp] = useState({ w: 1000, h: 700 });
   const box = useRef(null);
   const drag = useRef(null);
+  const dragged = useRef(false); // เพิ่งลากเมาส์ → คลิกที่ตามมาตอนปล่อยเมาส์ต้องไม่ปิดภาพ
 
   useEffect(() => {
     const upd = () => setVp({ w: window.innerWidth, h: window.innerHeight });
@@ -29,7 +30,7 @@ function Lightbox({ src, onClose }) {
   const zoom = useCallback((f) => setScale((s) => Math.max(1, Math.min(6, s * f))), []);
 
   return (
-    <div className="zoom-bg" onClick={(e) => { if (e.target === e.currentTarget || e.target === box.current) onClose(); }}>
+    <div className="zoom-bg" onClick={(e) => { if (dragged.current) return; if (e.target === e.currentTarget || e.target === box.current) onClose(); }}>
       <div className="zoom-bar" onClick={(e) => e.stopPropagation()}>
         <button className="btn sm" onClick={() => zoom(1 / 1.25)} aria-label="ซูมออก">－</button>
         <span className="small" style={{ minWidth: 46, textAlign: 'center' }}>{Math.round(scale * 100)}%</span>
@@ -41,9 +42,10 @@ function Lightbox({ src, onClose }) {
         ref={box}
         className="zoom-box"
         onWheel={(e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12); }}
-        onPointerDown={(e) => { if (scale > 1 && box.current) { drag.current = { x: e.clientX, y: e.clientY, l: box.current.scrollLeft, t: box.current.scrollTop }; e.currentTarget.setPointerCapture(e.pointerId); } }}
-        onPointerMove={(e) => { const d = drag.current; if (d && box.current) { box.current.scrollLeft = d.l - (e.clientX - d.x); box.current.scrollTop = d.t - (e.clientY - d.y); } }}
-        onPointerUp={() => { drag.current = null; }}
+        onPointerDown={(e) => { if (scale > 1 && box.current) { dragged.current = false; drag.current = { x: e.clientX, y: e.clientY, l: box.current.scrollLeft, t: box.current.scrollTop }; e.currentTarget.setPointerCapture(e.pointerId); } }}
+        onPointerMove={(e) => { const d = drag.current; if (d && box.current) { if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 4) dragged.current = true; box.current.scrollLeft = d.l - (e.clientX - d.x); box.current.scrollTop = d.t - (e.clientY - d.y); } }}
+        onPointerUp={() => { drag.current = null; if (dragged.current) setTimeout(() => { dragged.current = false; }, 80); }}
+        onPointerCancel={() => { drag.current = null; dragged.current = false; }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img

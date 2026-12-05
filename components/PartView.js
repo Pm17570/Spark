@@ -16,7 +16,7 @@ export function isAnswered(p, v) {
     case 'mcq': return Array.isArray(v) && v.length > 0;
     case 'tf': return Array.isArray(v) && v.some((x) => x && typeof x.v === 'boolean');
     case 'fill': case 'match': return Array.isArray(v) && v.some((x) => String(x || '').trim());
-    default: return typeof v === 'string' && v.trim() !== '';
+    default: return Array.isArray(v) ? v.some((x) => String(x || '').trim()) : typeof v === 'string' && v.trim() !== '';
   }
 }
 
@@ -180,7 +180,23 @@ export default function PartView({ part: p, value, onChange, disabled }) {
         {p.type === 'tf' && <Tf {...{ p, value, onChange, disabled }} />}
         {p.type === 'fill' && <Fill {...{ p, value, onChange, disabled }} />}
         {p.type === 'match' && <Match {...{ p, value, onChange, disabled }} />}
-        {p.type === 'text' && (p.long
+        {p.type === 'text' && p.boxes?.length > 1 && (
+          <div className="stack">
+            {p.boxes.map((b, i) => {
+              const arr = Array.isArray(value) ? value : [];
+              const set = (x) => { const next = p.boxes.map((_, k) => arr[k] ?? ''); next[i] = x; onChange(next); };
+              return (
+                <label key={i} className="row" style={{ flexWrap: 'nowrap', alignItems: p.long ? 'flex-start' : 'center', gap: 8 }}>
+                  <span style={{ minWidth: 28 }}>{b.label ? <Rich text={b.label} inline /> : <b>{i + 1}.</b>}</span>
+                  {p.long
+                    ? <textarea className="grow" rows={3} value={arr[i] ?? ''} onChange={(e) => set(e.target.value)} disabled={disabled} placeholder="พิมพ์คำตอบ…" />
+                    : <input type="text" className="grow" value={arr[i] ?? ''} onChange={(e) => set(e.target.value)} disabled={disabled} placeholder="พิมพ์คำตอบ…" autoComplete="off" />}
+                </label>
+              );
+            })}
+          </div>
+        )}
+        {p.type === 'text' && !(p.boxes?.length > 1) && (p.long
           ? <textarea rows={6} value={typeof value === 'string' ? value : ''} onChange={(e) => onChange(e.target.value)} disabled={disabled} placeholder="พิมพ์คำตอบ…" />
           : <input type="text" value={typeof value === 'string' ? value : ''} onChange={(e) => onChange(e.target.value)} disabled={disabled} placeholder="พิมพ์คำตอบ…" autoComplete="off" />)}
       </div>

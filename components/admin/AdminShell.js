@@ -18,7 +18,7 @@ function useInbox(enabled) {
       if (!on || !r.ok) return;
       setUnread(r.data.unread);
       if (since.current !== null && r.data.items.length) {
-        setToasts((t) => [...t, ...r.data.items.map((x) => ({ ...x, key: x.id, born: Date.now() }))].slice(-4));
+        setToasts((t) => [...t, ...r.data.items.map((x) => ({ ...x, key: x.id, born: Date.now() }))].slice(-6));
         beep();
       }
       since.current = r.data.maxId;
@@ -27,11 +27,6 @@ function useInbox(enabled) {
     const i = setInterval(tick, 4000);
     return () => { on = false; clearInterval(i); };
   }, [enabled]);
-  // แจ้งเตือนหายเองหลัง 15 วินาที
-  useEffect(() => {
-    const i = setInterval(() => setToasts((t) => (t.some((x) => Date.now() - x.born > 15000) ? t.filter((x) => Date.now() - x.born <= 15000) : t)), 2000);
-    return () => clearInterval(i);
-  }, []);
   const dismiss = useCallback((key) => setToasts((t) => t.filter((x) => x.key !== key)), []);
   return { unread, toasts, dismiss };
 }

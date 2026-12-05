@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import MathField from './MathField';
 import ImageField from './ImageField';
 import { api } from '@/lib/client';
-import { TYPES, TYPE_LABEL, TYPE_SHORT, OPT_LABELS, blankPart, blankQuestion, blankSubject, partWarnings, parseFill, rid, examCounts } from '@/lib/model';
+import { TYPES, TYPE_LABEL, TYPE_SHORT, OPT_LABELS, blankPart, blankQuestion, blankSubject, partWarnings, parseFill, rid, examCounts, textBoxes, blankBox } from '@/lib/model';
 
 const move = (arr, i, d) => { const j = i + d; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; };
 
@@ -16,7 +16,7 @@ function PartEditor({ p, set, label, onUp, onDown, onDel }) {
     <div className="gcard">
       <div className="row between" style={{ marginBottom: 8 }}>
         <div className="row"><b>ข้อย่อย {label}</b>
-          <select value={p.type} style={{ width: 'auto' }} onChange={(e) => { const b = blankPart(e.target.value); set({ ...b, id: p.id, text: p.text, image: p.image, points: p.points }); }}>
+          <select value={p.type} style={{ width: 'auto' }} onChange={(e) => { const b = blankPart(e.target.value); set({ ...b, id: p.id, text: p.text, image: p.image, points: p.points, manual: p.manual }); }}>
             {TYPES.map((t) => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}
           </select>
           <label className="row small" style={{ gap: 4 }}>คะแนน <input type="number" min="0" step="0.5" style={{ width: 80 }} value={p.points} onChange={(e) => up({ points: e.target.value === '' ? '' : Number(e.target.value) })} /></label>
@@ -25,6 +25,7 @@ function PartEditor({ p, set, label, onUp, onDown, onDel }) {
       </div>
       <div className="field"><label>โจทย์ (รองรับ LaTeX)</label><MathField value={p.text} onChange={(v) => up({ text: v })} rows={2} /></div>
       <div style={{ margin: '8px 0' }}><ImageField value={p.image} onChange={(v) => up({ image: v })} label="แนบรูปโจทย์" /></div>
+      <label className="check" style={{ marginBottom: 8 }}><input type="checkbox" checked={!!p.manual} onChange={(e) => up({ manual: e.target.checked })} />ให้กรรมการตรวจเอง (ไม่ตรวจอัตโนมัติ — ผู้ตรวจให้คะแนนในแท็บ “ตรวจ”)</label>
 
       {p.type === 'mcq' && (
         <div className="stack">
@@ -88,21 +89,46 @@ function PartEditor({ p, set, label, onUp, onDown, onDel }) {
         </div>
       )}
 
-      {p.type === 'text' && (
-        <div className="stack">
-          <div className="row">
-            <label className="check"><input type="checkbox" checked={p.long} onChange={(e) => up({ long: e.target.checked })} />ช่องตอบยาว (หลายบรรทัด)</label>
-            <label className="check"><input type="checkbox" checked={p.manual} onChange={(e) => up({ manual: e.target.checked })} />ให้กรรมการตรวจเอง</label>
-          </div>
-          {!p.manual && <>
-            <div className="field"><label>คำตอบที่ยอมรับ (บรรทัดละ 1 คำตอบ)</label><textarea rows={2} value={p.accepted} onChange={(e) => up({ accepted: e.target.value })} /></div>
-            <div className="field-row">
-              <div className="field"><label>วิธีเทียบคำตอบ</label><select value={p.matchMode} onChange={(e) => up({ matchMode: e.target.value })}><option value="exact">ตรงทั้งหมด (ไม่สนช่องว่าง/ตัวพิมพ์)</option><option value="contains">มีคำตอบอยู่ในข้อความ</option><option value="numeric">ตัวเลข (ยอมรับเศษส่วน เช่น 1/3)</option></select></div>
-              {p.matchMode === 'numeric' && <div className="field"><label>ความคลาดเคลื่อนที่ยอมรับ ±</label><input type="number" step="any" min="0" value={p.tolerance} onChange={(e) => up({ tolerance: Number(e.target.value) })} /></div>}
+      {p.type === 'text' && (() => {
+        const bx = textBoxes(p);
+        const n = bx ? bx.length : 1;
+        const setN = (k) => {
+          k = Math.max(1, Math.min(10, Math.floor(Number(k)) || 1));
+          if (k === 1) return up({ boxes: [], accepted: bx ? bx[0].accepted : p.accepted, matchMode: bx ? bx[0].matchMode : p.matchMode, tolerance: bx ? bx[0].tolerance : p.tolerance });
+          const cur = bx || [{ label: '', accepted: p.accepted, matchMode: p.matchMode, tolerance: p.tolerance }];
+          up({ boxes: Array.from({ length: k }, (_, i) => cur[i] || blankBox()) });
+        };
+        const matchSel = (v, on) => <select value={v} onChange={(e) => on(e.target.value)}><option value="exact">ตรงทั้งหมด (ไม่สนช่องว่าง/ตัวพิมพ์)</option><option value="contains">มีคำเฉลยอยู่ในคำตอบ</option><option value="numeric">ตัวเลข (เทียบค่า)</option></select>;
+        return (
+          <div className="stack">
+            <div className="row">
+              <label className="row small" style={{ gap: 6 }}>จำนวนช่องคำตอบ <input type="number" min="1" max="10" style={{ width: 70 }} value={n} onChange={(e) => setN(e.target.value)} /></label>
+              <label className="check"><input type="checkbox" checked={p.long} onChange={(e) => up({ long: e.target.checked })} />ช่องตอบยาว (หลายบรรทัด)</label>
+              {n > 1 && <span className="small muted">คะแนนแบ่งเท่าๆ กันตามจำนวนช่องที่ตอบถูก</span>}
             </div>
-          </>}
-        </div>
-      )}
+            {!bx && !p.manual && <>
+              <div className="field"><label>คำตอบที่ยอมรับ (บรรทัดละ 1 คำตอบ)</label><textarea rows={2} value={p.accepted} onChange={(e) => up({ accepted: e.target.value })} /></div>
+              <div className="field-row">
+                <div className="field"><label>วิธีเทียบคำตอบ</label>{matchSel(p.matchMode, (v) => up({ matchMode: v }))}</div>
+                {p.matchMode === 'numeric' && <div className="field"><label>ความคลาดเคลื่อนที่ยอมรับ ±</label><input type="number" step="any" min="0" value={p.tolerance} onChange={(e) => up({ tolerance: Number(e.target.value) || 0 })} /></div>}
+              </div>
+            </>}
+            {bx && bx.map((b, i) => (
+              <div key={i} className="gcard" style={{ margin: 0 }}>
+                <div className="row"><b>ช่องที่ {i + 1}</b>
+                  <input type="text" className="grow" placeholder={`ป้ายหน้าช่อง เช่น “x =” (ไม่บังคับ)`} value={b.label} onChange={(e) => setIn('boxes', i, { label: e.target.value })} /></div>
+                {!p.manual && <>
+                  <div className="field"><label>คำตอบที่ยอมรับของช่องนี้ (บรรทัดละ 1 คำตอบ — เว้นว่าง = ต้องตรวจเอง)</label><textarea rows={2} value={b.accepted} onChange={(e) => setIn('boxes', i, { accepted: e.target.value })} /></div>
+                  <div className="field-row">
+                    <div className="field"><label>วิธีเทียบคำตอบ</label>{matchSel(b.matchMode, (v) => setIn('boxes', i, { matchMode: v }))}</div>
+                    {b.matchMode === 'numeric' && <div className="field"><label>ความคลาดเคลื่อน ±</label><input type="number" step="any" min="0" value={b.tolerance} onChange={(e) => setIn('boxes', i, { tolerance: Number(e.target.value) || 0 })} /></div>}
+                  </div>
+                </>}
+              </div>
+            ))}
+          </div>
+        );
+      })()}
       {w.length > 0 && <div className="alert" style={{ marginTop: 8 }}>⚠ {w.join(' · ')}</div>}
     </div>
   );
